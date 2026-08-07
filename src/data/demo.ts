@@ -9,6 +9,7 @@ export type Product = {
   eyebrow: string;
   description: string;
   features: string[];
+  status?: "published" | "draft";
 };
 
 export const products: Product[] = [

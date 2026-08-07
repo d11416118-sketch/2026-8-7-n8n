@@ -40,7 +40,7 @@ export async function callN8n<T>({ envKey, method = "POST", body }: N8nRequest):
     const response = await fetch(url, {
       method,
       signal: controller.signal,
-      headers: body !== undefined && !isForm ? { "content-type": "application/json", "x-flowmart-request-id": requestId } : { "x-flowmart-request-id": requestId },
+      headers: body !== undefined && !isForm ? { "content-type": "application/json; charset=utf-8", "x-flowmart-request-id": requestId } : { "x-flowmart-request-id": requestId },
       body: method === "GET" || body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       cache: "no-store",
     });

@@ -1,19 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { ProductCard } from "@/src/components/product-card";
 import { PageHeading } from "@/src/components/ui";
-import { products, type Product } from "@/src/data/demo";
+import { products as demoProducts, type Product } from "@/src/data/demo";
 import { useCart } from "@/src/components/cart-provider";
 
 export default function ProductsPage() {
+  const [catalog, setCatalog] = useState<Product[]>(demoProducts);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("全部");
   const [selected, setSelected] = useState<Product | null>(null);
   const { add } = useCart();
-  const categories = ["全部", ...new Set(products.map((product) => product.category))];
-  const filtered = useMemo(() => products.filter((product) => (category === "全部" || product.category === category) && `${product.name}${product.description}`.toLowerCase().includes(query.toLowerCase())), [query, category]);
+  const categories = ["全部", ...new Set(catalog.map((product) => product.category))];
+  const filtered = useMemo(() => catalog.filter((product) => (category === "全部" || product.category === category) && `${product.name}${product.description}`.toLowerCase().includes(query.toLowerCase())), [catalog, query, category]);
+
+  useEffect(() => {
+    fetch("/api/products", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result: { ok: boolean; data?: Product[] }) => { if (result.ok && result.data) setCatalog(result.data); })
+      .catch(() => { /* Keep the bundled catalog available. */ });
+  }, []);
 
   return <div className="content-wrap products-page">
     <PageHeading eyebrow="CURATED FOR YOUR DAY" title="找到剛剛好的日常裝備" description="從學習到通勤，每一件商品都保留清楚的價格、庫存與來源商店。" />
