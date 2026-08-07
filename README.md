@@ -75,8 +75,8 @@ npm run build
 
 ## 對外 API 擴充
 
-核心 Demo 穩定後，可依 `EXT_02_Public_API_Gateway.md` 在 n8n 新增 API Gateway，以 `x-api-key` 驗證後轉呼叫現有 WF_04。此擴充不要求修改 WF_04，也不在目前前端冒充已完成。
+核心 Demo 穩定後，可依原始規格壓縮檔中的 Public API Gateway 設計，在 n8n 新增 API Gateway，以 `x-api-key` 驗證後轉呼叫現有 WF_04。此擴充不要求修改 WF_04，也不在目前前端冒充已完成。
 
 ## 串接現況
 
-本專案已完成頁面、Route Handlers、五個 adapter 與錯誤映射；未提供實際 Webhook URL，因此尚未驗證真實 WF_01 至 WF_05 execution。填妥 `.env.local` 後，請依 `API_現有工作流對照.md` 的現場成功 payload 微調相對應 adapter，無須修改 n8n 核心流程。
+本專案已完成頁面、Route Handlers、五個 adapter 與錯誤映射；未提供實際 Webhook URL，因此尚未驗證真實 WF_01 至 WF_05 execution。填妥 `.env.local` 後，請依原始規格壓縮檔記錄的現場成功 payload 微調相對應 adapter，無須修改 n8n 核心流程。
