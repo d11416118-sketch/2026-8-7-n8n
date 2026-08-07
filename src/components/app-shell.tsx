@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bot, Headphones, LayoutGrid, Package, ShoppingBag, ShoppingCart, Sparkles, Store } from "lucide-react";
+import { BarChart3, Headphones, LayoutGrid, Package, ShoppingBag, ShoppingCart, Sparkles, UserRound } from "lucide-react";
 import { useCart } from "./cart-provider";
+import { LogoutButton } from "./logout-button";
 
 const buyerLinks = [
   { href: "/products", label: "逛商品", icon: LayoutGrid },
@@ -15,20 +16,19 @@ const sellerLinks = [
   { href: "/seller", label: "營運總覽", icon: BarChart3 },
   { href: "/seller/products", label: "商品與知識庫", icon: Package },
   { href: "/seller/orders", label: "訂單", icon: ShoppingBag },
-  { href: "/seller/support", label: "客服案件", icon: Bot },
 ];
 
 function active(pathname: string, href: string) {
   return href === "/seller" ? pathname === href : pathname.startsWith(href);
 }
 
-export function BuyerShell({ children }: { children: React.ReactNode }) {
+export function BuyerShell({ children, accountName }: { children: React.ReactNode; accountName: string }) {
   const pathname = usePathname();
   const { count } = useCart();
   return (
     <div className="site-frame buyer-frame">
       <header className="topbar buyer-topbar">
-        <Link className="brand" href="/">
+        <Link className="brand" href="/products">
           <span className="brand-mark"><span /></span>
           <span>FlowMart<small>智營市集</small></span>
         </Link>
@@ -38,8 +38,9 @@ export function BuyerShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="top-actions">
-          <Link className="mode-switch" href="/seller"><Store size={16} />賣家後台</Link>
+          <span className="account-pill"><UserRound size={15} />{accountName}</span>
           <Link className="cart-button" href="/cart" aria-label={`購物車，共 ${count} 件商品`}><ShoppingCart size={19} /><span>{count}</span></Link>
+          <LogoutButton compact />
         </div>
       </header>
       <main>{children}</main>
@@ -52,7 +53,7 @@ export function BuyerShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function SellerShell({ children }: { children: React.ReactNode }) {
+export function SellerShell({ children, accountName }: { children: React.ReactNode; accountName: string }) {
   const pathname = usePathname();
   return (
     <div className="site-frame seller-frame">
@@ -71,10 +72,10 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
           <span className="pulse-dot" />
           <div><strong>n8n 自動化核心</strong><small>5 條工作流待環境連線</small></div>
         </div>
-        <Link className="back-to-store" href="/products">返回買家商城 →</Link>
+        <div className="seller-account"><span><UserRound size={15} />{accountName}</span><LogoutButton /></div>
       </aside>
       <div className="seller-main">
-        <header className="seller-mobile-head"><Link className="brand" href="/seller"><span className="brand-mark"><span /></span><span>FlowMart</span></Link><Link href="/products">買家商城</Link></header>
+        <header className="seller-mobile-head"><Link className="brand" href="/seller"><span className="brand-mark"><span /></span><span>FlowMart</span></Link><LogoutButton /></header>
         <main>{children}</main>
       </div>
       <nav className="mobile-nav seller-mobile-nav" aria-label="行動版賣家導覽">

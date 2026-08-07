@@ -25,7 +25,6 @@ FlowMart 是面向客服與工程人力有限之中小型電商的智慧營運�
 | `/seller` | 今日 KPI 與低庫存 | WF_05 |
 | `/seller/products` | 商品清單、AI 文案預覽、知識文件上傳 | WF_02、RAG_01 |
 | `/seller/orders` | 訂單列表與明細 | 既有資料庫；來源為 WF_01 |
-| `/seller/support` | 客服案件與賣家回覆 | WF_04、EXT_01 |
 
 商品、訂單與客服清單目前含清楚標示的前端展示資料，方便在尚未接資料庫時檢查畫面。所有五個核心自動化動作均只接受 n8n 真實成功回傳。
 
@@ -39,7 +38,6 @@ FlowMart 是面向客服與工程人力有限之中小型電商的智慧營運�
 - `N8N_WF04_CUSTOMER_SERVICE_URL`
 - `N8N_WF05_DASHBOARD_URL`
 - `N8N_RAG_UPLOAD_URL`
-- `N8N_SELLER_REPLY_URL`
 - `N8N_TIMEOUT_MS`：預設 60000 ms
 - `DEMO_STORE_ID`：預設 `store_001`
 - `DEMO_BUYER_ID`：預設 `buyer_001`
@@ -47,6 +45,8 @@ FlowMart 是面向客服與工程人力有限之中小型電商的智慧營運�
 賣家 `store_id` 與買家 Demo 身分由 server route 注入，不信任瀏覽器自行傳入的值。
 
 ## 啟動
+
+第一次在其他 Windows 電腦安裝，或需要串接比賽提供的線上 n8n 時，請先閱讀 [新電腦啟動與 n8n 線上串接手冊](./新電腦啟動與n8n線上串接手冊.md)。
 
 ```bash
 npm install
@@ -60,6 +60,15 @@ npm run lint
 npm run build
 ```
 
+### Demo 登入帳號
+
+開啟網站後會先進入角色登入頁。買家與賣家不可在登入後互相切換工作區，必須先登出再選擇另一個角色。
+
+| 角色 | 帳號 | 密碼 | 登入後頁面 |
+|---|---|---|---|
+| 買家 | `buyer_001` | `demo1234` | `/products` |
+| 賣家 | `seller_001` | `demo1234` | `/seller` |
+
 ## Demo 身分與測試情境
 
 - Demo 賣家：好日選物，`store_001`
@@ -67,7 +76,7 @@ npm run build
 
 1. 推薦：在 `/ai/recommend` 輸入「一萬元內適合學生的平板」，確認 WF_03 execution 成功並回傳真實商品。
 2. 訂單與 KPI：加入商品，在 `/cart` 送出；確認 WF_01 寫入後，回 `/seller` 重新整理 WF_05 數字。
-3. RAG 與人工：先在 `/seller/products` 上傳 PDF／TXT，於 `/support` 詢問有來源與無來源問題，確認後者進入等待賣家，再由 `/seller/support` 回覆。
+3. RAG：先以賣家帳號在 `/seller/products` 上傳 PDF／TXT，再登出並以買家帳號於 `/support` 詢問有來源與無來源問題。
 
 ## PDF／TXT RAG
 

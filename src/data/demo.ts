@@ -91,9 +91,3 @@ export const demoOrders = [
   { id: "FM-0820", customer: "陳先生", total: 1790, status: "已付款", time: "09:18", items: 1 },
   { id: "FM-0819", customer: "楊同學", total: 3880, status: "已完成", time: "昨天", items: 2 },
 ];
-
-export const demoTickets = [
-  { id: "ticket_001", customer: "王小美", topic: "保固範圍確認", status: "等待賣家", time: "4 分鐘前", message: "平板摔到造成的螢幕破裂也在保固內嗎？" },
-  { id: "ticket_002", customer: "張先生", topic: "配送時間", status: "AI 已解決", time: "18 分鐘前", message: "今天下單，週五以前會到嗎？" },
-  { id: "ticket_003", customer: "Lina", topic: "鍵盤相容性", status: "已解決", time: "昨天", message: "KeyFlow 75 可以連 iPad 嗎？" },
-];

@@ -1,7 +1,10 @@
 import { uploadKnowledge } from "@/src/lib/n8n/extensions";
 import { integrationResponse, validationError } from "@/src/lib/route-utils";
+import { requireApiRole } from "@/src/lib/demo-auth";
 
 export async function POST(request: Request) {
+  const unauthorized = await requireApiRole("seller");
+  if (unauthorized) return unauthorized;
   const form = await request.formData();
   const file = form.get("file");
   const scope = form.get("scope");
