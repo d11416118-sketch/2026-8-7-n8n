@@ -1,91 +1,69 @@
 # FlowMart 智營市集
 
-FlowMart 是面向客服與工程人力有限之中小型電商的智慧營運市集。Next.js 前端只負責操作介面、輸入驗證與 server-side adapter；訂單、AI 文案、商品推薦、RAG 客服與 KPI 都由 n8n 工作流執行。
+FlowMart 是具備買家商城、賣家後台、n8n 自動化與站內備援的電商展示專案。需要跨系統編排或 RAG 的流程優先交給 n8n；訂單、訊息、商品與營運資料則由 FlowMart 的 D1 資料庫持久化，避免單一 workflow 離線時整個網站失效。
 
-## 核心架構
+## 系統架構
 
 ```text
 買家／賣家 UI
-  -> 同源 Route Handlers（Zod 驗證、固定 Demo 身分）
-  -> 五個獨立 server-only adapters
-  -> n8n WF_01 至 WF_05
-  -> 既有資料庫／Gemini／Qdrant／Ollama
+  -> 同源 Route Handlers（身分與輸入驗證）
+  -> D1：商品、訂單、買賣家訊息、RAG 問答紀錄
+  -> n8n：新訂單通知、AI 商品文案、RAG 客服、Dashboard KPI
+  -> n8n 未設定／未啟用時，由站內流程提供功能備援
 ```
 
-前端不重做 n8n 的商業邏輯，不將 Webhook URL 暴露成 `NEXT_PUBLIC_*`，也不使用假結果掩蓋工作流錯誤。不同工作流的輸入輸出差異由 `src/lib/n8n/` 內各自的 adapter 吸收。
+所有 n8n Webhook URL 都只放在伺服器環境變數，不會暴露成 `NEXT_PUBLIC_*`。
 
 ## 八個核心頁面
 
-| 頁面 | 功能 | n8n 對應 |
+| 角色 | 頁面 | 完整功能 |
 |---|---|---|
-| `/products` | 商品瀏覽、搜尋、詳情與加入購物車 | 一般展示資料 |
-| `/ai/recommend` | 依需求、預算與偏好取得推薦 | WF_03 |
-| `/cart` | 跨賣家分組與送出訂單 | WF_01 |
-| `/support` | RAG 客服、來源與人工轉接狀態 | WF_04 |
-| `/seller` | 今日 KPI 與低庫存 | WF_05 |
-| `/seller/products` | 商品清單、AI 文案預覽、知識文件上傳 | WF_02、RAG_01 |
-| `/seller/orders` | 訂單列表與明細 | 既有資料庫；來源為 WF_01 |
+| 買家 | `/products` | 商品瀏覽、搜尋、詳情、加入購物車、聯絡賣家 |
+| 買家 | `/ai/recommend` | 依需求、預算、偏好、真實商品與庫存智慧排序 |
+| 買家 | `/cart` | 購物車、收件資料、持久化訂單、WF_01 同步與防重複提交 |
+| 買家 | `/support` | n8n RAG 客服、固定 sessionId、聯絡賣家、查看賣家回覆 |
+| 賣家 | `/seller` | 今日訂單、營業額、低庫存、客服節省時間與 ROI |
+| 賣家 | `/seller/products` | 新增商品、草稿／上架、低庫存提醒、AI 商品文案 |
+| 賣家 | `/seller/orders` | 真實訂單列表、搜尋、篩選、明細與出貨狀態更新 |
+| 賣家 | `/seller/support` | 買家訊息回覆與 RAG AI 客服問答紀錄 |
 
-商品、訂單與客服清單目前含清楚標示的前端展示資料，方便在尚未接資料庫時檢查畫面。所有五個核心自動化動作均只接受 n8n 真實成功回傳。
+## n8n 串接現況
 
-## 環境變數
+| 流程 | Production Webhook | 專案行為 |
+|---|---|---|
+| WF_01 New Order | `/webhook/new-order` | 已按 workflow 的 `customer_name/customer_email/items` 契約串接；成功時記錄 n8n reference，失敗時保留站內訂單 |
+| WF_02 AI Product Description | `/webhook/ai-product-description` | 已支援 `generated_content` 回應；流程未啟用時使用站內文案備援 |
+| WF_03 Recommendation | 尚未提供 | 使用站內商品、預算、關鍵字與庫存排序 |
+| WF_04 RAG Customer Service | `/webhook/rag-chat` | 已串接並保存固定 sessionId 與問答紀錄 |
+| WF_05 Dashboard KPI | `/webhook/dashboard-kpi` | 嘗試讀取 n8n 狀態；流程未啟用時直接由 D1 計算 KPI |
 
-複製 `.env.example` 為 `.env.local`，填入每條已啟用的 n8n production Webhook 完整網址：
+`.env.example` 已填入目前可推導的正式 Webhook URL。n8n 匯出檔若包含 `apikey`、token 或其他明碼金鑰，請先在服務端更換金鑰，並改用 n8n Credentials，不要把密鑰提交到專案。
 
-- `N8N_WF01_ORDER_URL`
-- `N8N_WF02_DESCRIPTION_URL`
-- `N8N_WF03_RECOMMENDATION_URL`
-- `N8N_WF04_CUSTOMER_SERVICE_URL`
-- `N8N_WF05_DASHBOARD_URL`
-- `N8N_RAG_UPLOAD_URL`
-- `N8N_TIMEOUT_MS`：預設 60000 ms
-- `DEMO_STORE_ID`：預設 `store_001`
-- `DEMO_BUYER_ID`：預設 `buyer_001`
-
-賣家 `store_id` 與買家 Demo 身分由 server route 注入，不信任瀏覽器自行傳入的值。
-
-## 啟動
-
-第一次在其他 Windows 電腦安裝，或需要串接比賽提供的線上 n8n 時，請先閱讀 [新電腦啟動與 n8n 線上串接手冊](./新電腦啟動與n8n線上串接手冊.md)。
+## 啟動與驗證
 
 ```bash
 npm install
 npm run dev
 ```
 
-開啟 `http://localhost:3000`。提交前執行：
+本機網址為 `http://localhost:3000`。提交或發布前執行：
 
 ```bash
-npm run lint
+npm run db:generate
 npm run build
 ```
 
-### Demo 登入帳號
+### Demo 登入
 
-開啟網站後會先進入角色登入頁。買家與賣家不可在登入後互相切換工作區，必須先登出再選擇另一個角色。
+| 角色 | 帳號 | 密碼 |
+|---|---|---|
+| 買家 | `buyer_001` | `demo1234` |
+| 賣家 | `seller_001` | `demo1234` |
 
-| 角色 | 帳號 | 密碼 | 登入後頁面 |
-|---|---|---|---|
-| 買家 | `buyer_001` | `demo1234` | `/products` |
-| 賣家 | `seller_001` | `demo1234` | `/seller` |
+## 建議展示流程
 
-## Demo 身分與測試情境
-
-- Demo 賣家：好日選物，`store_001`
-- Demo 買家：`buyer_001`
-
-1. 推薦：在 `/ai/recommend` 輸入「一萬元內適合學生的平板」，確認 WF_03 execution 成功並回傳真實商品。
-2. 訂單與 KPI：加入商品，在 `/cart` 送出；確認 WF_01 寫入後，回 `/seller` 重新整理 WF_05 數字。
-3. RAG：先以賣家帳號在 `/seller/products` 上傳 PDF／TXT，再登出並以買家帳號於 `/support` 詢問有來源與無來源問題。
-
-## PDF／TXT RAG
-
-文件上傳使用 `multipart/form-data`，欄位包含 `file`、`scope`、`store_id`、`document_type` 與選填的 `product_id`。前端補入固定 Demo `store_id`，再將原始 FormData 轉送至 `N8N_RAG_UPLOAD_URL`。n8n 負責文字抽取、切片、Ollama Embedding 與 Qdrant 寫入。
-
-## 對外 API 擴充
-
-核心 Demo 穩定後，可依原始規格壓縮檔中的 Public API Gateway 設計，在 n8n 新增 API Gateway，以 `x-api-key` 驗證後轉呼叫現有 WF_04。此擴充不要求修改 WF_04，也不在目前前端冒充已完成。
-
-## 串接現況
-
-本專案已完成頁面、Route Handlers、五個 adapter 與錯誤映射；未提供實際 Webhook URL，因此尚未驗證真實 WF_01 至 WF_05 execution。填妥 `.env.local` 後，請依原始規格壓縮檔記錄的現場成功 payload 微調相對應 adapter，無須修改 n8n 核心流程。
+1. 賣家新增一項庫存為 1 的商品，Dashboard 立即顯示紅色低庫存提醒。
+2. 買家搜尋該商品、加入購物車並送出訂單；訂單先寫入 FlowMart，再同步 WF_01。
+3. 賣家在訂單管理看到新訂單並標記出貨，Dashboard 同步更新今日數字。
+4. 買家從商品詳情點「聯絡賣家」，賣家於客服紀錄頁回覆，買家回到原對話查看。
+5. 買家在智慧客服詢問退換貨規則；同一 sessionId 連續追問，賣家可查看 RAG 問答紀錄與 ROI。

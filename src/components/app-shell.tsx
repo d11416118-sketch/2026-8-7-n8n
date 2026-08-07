@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Headphones, LayoutGrid, Package, ShoppingBag, ShoppingCart, Sparkles, UserRound } from "lucide-react";
+import { BarChart3, Headphones, LayoutGrid, MessageSquareText, Package, ShoppingBag, ShoppingCart, Sparkles, UserRound } from "lucide-react";
 import { useCart } from "./cart-provider";
 import { LogoutButton } from "./logout-button";
 
 const buyerLinks = [
   { href: "/products", label: "逛商品", icon: LayoutGrid },
   { href: "/ai/recommend", label: "AI 幫我找", icon: Sparkles },
+  { href: "/cart", label: "購物車", icon: ShoppingCart },
   { href: "/support", label: "智慧客服", icon: Headphones },
 ];
 
@@ -16,6 +17,7 @@ const sellerLinks = [
   { href: "/seller", label: "營運總覽", icon: BarChart3 },
   { href: "/seller/products", label: "商品與知識庫", icon: Package },
   { href: "/seller/orders", label: "訂單", icon: ShoppingBag },
+  { href: "/seller/support", label: "客服紀錄", icon: MessageSquareText },
 ];
 
 function active(pathname: string, href: string) {
@@ -45,7 +47,7 @@ export function BuyerShell({ children, accountName }: { children: React.ReactNod
       </header>
       <main>{children}</main>
       <nav className="mobile-nav" aria-label="行動版買家導覽">
-        {[...buyerLinks, { href: "/cart", label: "購物車", icon: ShoppingCart }].map(({ href, label, icon: Icon }) => (
+        {buyerLinks.map(({ href, label, icon: Icon }) => (
           <Link className={active(pathname, href) ? "active" : ""} href={href} key={href}><Icon size={18} /><span>{label}</span></Link>
         ))}
       </nav>
@@ -70,7 +72,7 @@ export function SellerShell({ children, accountName }: { children: React.ReactNo
         </nav>
         <div className="automation-note">
           <span className="pulse-dot" />
-          <div><strong>n8n 自動化核心</strong><small>5 條工作流待環境連線</small></div>
+          <div><strong>n8n + 站內備援</strong><small>流程離線時功能仍可使用</small></div>
         </div>
         <div className="seller-account"><span><UserRound size={15} />{accountName}</span><LogoutButton /></div>
       </aside>

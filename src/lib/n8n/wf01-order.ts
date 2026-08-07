@@ -9,25 +9,32 @@ export type OrderInput = {
 
 export type OrderView = { orderId: string; status: string; message: string };
 
-export async function submitOrder(input: OrderInput): Promise<N8nCallResult<OrderView>> {
-  const buyerId = process.env.DEMO_BUYER_ID || "buyer_001";
-  const groups = Object.values(input.items.reduce<Record<string, typeof input.items>>((all, item) => {
-    (all[item.storeId] ||= []).push(item);
-    return all;
-  }, {})).map((items) => ({
-    store_id: items[0].storeId,
-    items: items.map((item) => ({ product_id: item.productId, product_name: item.name, price: item.price, quantity: item.quantity })),
-    subtotal: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-  }));
+function numericWorkflowProductId(value: string) {
+  const digits = value.match(/\d+/g)?.join("");
+  const parsed = Number(digits);
+  if (Number.isSafeInteger(parsed) && parsed > 0) return parsed;
 
+  let hash = 0;
+  for (const character of value) hash = (hash * 31 + character.charCodeAt(0)) % 2_000_000_000;
+  return Math.max(1, hash);
+}
+
+export async function submitOrder(input: OrderInput): Promise<N8nCallResult<OrderView>> {
   const result = await callN8n<unknown>({
     envKey: "N8N_WF01_ORDER_URL",
     body: {
-      customer_id: buyerId,
-      buyer_id: buyerId,
-      customer: input.customer,
-      items: input.items.map((item) => ({ product_id: item.productId, store_id: item.storeId, product_name: item.name, price: item.price, quantity: item.quantity })),
-      checkout_groups: groups,
+      customer_name: input.customer.name,
+      customer_email: input.customer.email,
+      customer_phone: input.customer.phone,
+      shipping_address: input.customer.address,
+      items: input.items.map((item) => ({
+        product_id: numericWorkflowProductId(item.productId),
+        source_product_id: item.productId,
+        store_id: item.storeId,
+        product_name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+      })),
       total_amount: input.total,
       idempotency_key: input.idempotencyKey,
     },
@@ -39,9 +46,9 @@ export async function submitOrder(input: OrderInput): Promise<N8nCallResult<Orde
     status: result.status,
     requestId: result.requestId,
     data: {
-      orderId: String(record.order_id ?? record.orderId ?? record.id ?? "已由 n8n 建立"),
+      orderId: String(record.order_id ?? record.orderId ?? record.workflow_log_id ?? record.id ?? "n8n-accepted"),
       status: String(record.status ?? record.order_status ?? "created"),
-      message: String(record.message ?? "訂單已由 n8n 工作流受理。"),
+      message: String(record.message ?? "訂單已同步到 n8n 工作流。"),
     },
   };
 }

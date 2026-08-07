@@ -5,7 +5,7 @@ import { Bot, Check, FileText, PackagePlus, Search, Sparkles, UploadCloud, X } f
 import { products as demoProducts, type Product } from "@/src/data/demo";
 import { ErrorState, LoadingState, PageHeading, SuccessState, WorkflowTag } from "@/src/components/ui";
 
-type Description = { title: string; shortDescription: string; description: string; features: string[]; seoKeywords: string[] };
+type Description = { title: string; shortDescription: string; description: string; features: string[]; seoKeywords: string[]; source: "n8n" | "local" };
 type ApiResult<T> = { ok: boolean; data?: T; error?: { code: string; message: string } };
 
 export default function SellerProductsPage() {
@@ -170,7 +170,7 @@ export default function SellerProductsPage() {
       </div>
 
       <section className="description-workbench panel">
-        <div className="workbench-head"><div><span className="ai-icon"><Bot size={20} /></span><div><span className="section-kicker">WF_02 · GEMINI</span><h2>AI 商品文案工作台</h2><p>輸入商品事實，先產生預覽；確認後才套用，不由前端自行撰寫。</p></div></div><WorkflowTag id="WF_02" label="Product Description" /></div>
+        <div className="workbench-head"><div><span className="ai-icon"><Bot size={20} /></span><div><span className="section-kicker">WF_02 · GEMINI + FALLBACK</span><h2>AI 商品文案工作台</h2><p>優先呼叫 n8n Gemini；流程未啟用或連線失敗時，自動由站內文案引擎完成。</p></div></div><WorkflowTag id="WF_02" label="Product Description" /></div>
         <div className="workbench-grid">
           <form className="description-form" onSubmit={generate}>
             <div className="two-fields"><label>商品名稱<input name="productName" defaultValue="StudyPad Air 11" required /></label><label>分類<input name="category" defaultValue="平板" required /></label></div>
@@ -183,7 +183,7 @@ export default function SellerProductsPage() {
             {descriptionState === "idle" && <div className="preview-idle"><FileText size={30} /><strong>文案預覽區</strong><span>等待 n8n 回傳 title、description、features 與 SEO keywords</span></div>}
             {descriptionState === "loading" && <LoadingState label="WF_02 正在生成結構化文案…" />}
             {descriptionState === "error" && error && <ErrorState message={error.message} code={error.code} />}
-            {descriptionState === "success" && description && <div className="generated-copy"><span className="generated-badge"><Check size={14} />來自 WF_02</span><h3>{description.title}</h3><strong>{description.shortDescription}</strong><p>{description.description}</p><ul>{description.features.map((feature) => <li key={feature}>{feature}</li>)}</ul><div>{description.seoKeywords.map((keyword) => <span key={keyword}>#{keyword}</span>)}</div><button type="button">套用至商品草稿</button></div>}
+            {descriptionState === "success" && description && <div className="generated-copy"><span className="generated-badge"><Check size={14} />{description.source === "n8n" ? "來自 WF_02 Gemini" : "站內備援文案"}</span><h3>{description.title}</h3><strong>{description.shortDescription}</strong><p>{description.description}</p><ul>{description.features.map((feature) => <li key={feature}>{feature}</li>)}</ul><div>{description.seoKeywords.map((keyword) => <span key={keyword}>#{keyword}</span>)}</div><button type="button" onClick={() => setCreateOpen(true)}>套用至商品草稿</button></div>}
           </div>
         </div>
       </section>
@@ -196,12 +196,12 @@ export default function SellerProductsPage() {
             <h2 id="create-product-title">新增商品</h2>
             <p>填寫商品資訊並選擇立即上架或先存成草稿。</p>
             <form className="product-create-form" onSubmit={createProduct}>
-              <div className="two-fields"><label>商品名稱<input name="name" minLength={2} maxLength={80} placeholder="例如：TravelMouse Air" required /></label><label>商品分類<input name="category" maxLength={30} placeholder="例如：配件" required /></label></div>
+              <div className="two-fields"><label>商品名稱<input name="name" minLength={2} maxLength={80} defaultValue={description?.title || ""} placeholder="例如：TravelMouse Air" required /></label><label>商品分類<input name="category" maxLength={30} placeholder="例如：配件" required /></label></div>
               <div className="two-fields"><label>售價（NT$）<input name="price" type="number" min="0" max="10000000" step="1" placeholder="1290" required /></label><label>初始庫存<input name="stock" type="number" min="0" max="1000000" step="1" placeholder="20" required /></label></div>
-              <div className="two-fields"><label>商品標籤<input name="eyebrow" maxLength={30} placeholder="例如：輕裝推薦" required /></label><label>卡片色彩<select name="accent" defaultValue="mint"><option value="mint">薄荷綠</option><option value="sun">暖陽黃</option><option value="lilac">淡紫</option><option value="sky">天空藍</option><option value="coral">珊瑚紅</option><option value="ink">灰墨</option></select></label></div>
-              <label>商品簡介<textarea name="description" minLength={5} maxLength={500} rows={3} placeholder="用一到兩句話說明商品用途與特色。" required /></label>
-              <label>主要特色<input name="features" placeholder="例如：輕量、藍牙連線、長效續航" required /><small>請用逗號分隔，至少填寫一項。</small></label>
-              <label>商品狀態<select name="status" defaultValue="published"><option value="published">立即上架</option><option value="draft">先存草稿</option></select></label>
+              <div className="two-fields"><label>商品標籤<input name="eyebrow" maxLength={30} defaultValue={description ? "AI 文案草稿" : ""} placeholder="例如：輕裝推薦" required /></label><label>卡片色彩<select name="accent" defaultValue="mint"><option value="mint">薄荷綠</option><option value="sun">暖陽黃</option><option value="lilac">淡紫</option><option value="sky">天空藍</option><option value="coral">珊瑚紅</option><option value="ink">灰墨</option></select></label></div>
+              <label>商品簡介<textarea name="description" minLength={5} maxLength={500} rows={3} defaultValue={description?.description || ""} placeholder="用一到兩句話說明商品用途與特色。" required /></label>
+              <label>主要特色<input name="features" defaultValue={description?.features.join("、") || ""} placeholder="例如：輕量、藍牙連線、長效續航" required /><small>請用逗號分隔，至少填寫一項。</small></label>
+              <label>商品狀態<select name="status" defaultValue={description ? "draft" : "published"}><option value="published">立即上架</option><option value="draft">先存草稿</option></select></label>
               {createState === "error" && createError && <ErrorState message={createError.message} code={createError.code} />}
               <div className="product-create-actions"><button type="button" onClick={() => setCreateOpen(false)}>取消</button><button className="submit-flow" disabled={createState === "loading"}>{createState === "loading" ? "儲存中…" : "建立商品"}<PackagePlus size={16} /></button></div>
             </form>

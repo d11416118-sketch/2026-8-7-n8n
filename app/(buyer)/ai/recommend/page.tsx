@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import { ArrowRight, Boxes, Sparkles, WandSparkles } from "lucide-react";
 import { ErrorState, LoadingState, PageHeading, WorkflowTag } from "@/src/components/ui";
 
-type Recommendation = { productId: string; name: string; price: number; stock?: number; reason: string; score?: number };
+type Recommendation = { productId: string; name: string; price: number; stock?: number; reason: string; score?: number; source?: "n8n" | "local" };
 type ApiResult = { ok: boolean; data?: Recommendation[]; error?: { code: string; message: string } };
 
 export default function RecommendPage() {
@@ -33,7 +33,7 @@ export default function RecommendPage() {
   }
 
   return <div className="content-wrap recommend-page">
-    <PageHeading eyebrow="AI SHOPPING CONCIERGE" title="說出需求，讓流程幫你找" description="你的條件會送到 n8n WF_03，由 Gemini 搭配真實商品資料產生推薦。" action={<WorkflowTag id="WF_03" label="AI 商品推薦" />} />
+    <PageHeading eyebrow="AI SHOPPING CONCIERGE" title="說出需求，讓流程幫你找" description="智慧推薦會依需求、預算、商品資訊與即時庫存排序；n8n 未連線時自動改用站內推薦引擎。" action={<WorkflowTag id="SMART" label="商品推薦" />} />
     <div className="recommend-layout">
       <form className="recommend-form panel" onSubmit={submit}>
         <div className="form-step"><span>01</span><div><label htmlFor="need">你正在找什麼？</label><textarea id="need" value={query} onChange={(event) => setQuery(event.target.value)} rows={5} required /></div></div>
@@ -42,11 +42,11 @@ export default function RecommendPage() {
         <button className="submit-flow" disabled={state === "loading"}><WandSparkles size={19} />啟動智慧推薦<ArrowRight size={18} /></button>
       </form>
       <section className="recommend-results" aria-live="polite">
-        {state === "idle" && <div className="recommend-idle"><div className="ai-orb"><Sparkles /></div><span>READY WHEN YOU ARE</span><h2>推薦結果會出現在這裡</h2><p>送出後，前端會等待 WF_03 的真實回傳，不以展示資料假裝成功。</p><div className="signal-row"><span>條件解析</span><i /><span>n8n</span><i /><span>商品排序</span></div></div>}
-        {state === "loading" && <LoadingState label="WF_03 正在理解你的需求…" />}
+        {state === "idle" && <div className="recommend-idle"><div className="ai-orb"><Sparkles /></div><span>READY WHEN YOU ARE</span><h2>推薦結果會出現在這裡</h2><p>推薦只會使用目前商城內的真實商品、價格與庫存。</p><div className="signal-row"><span>條件解析</span><i /><span>智慧排序</span><i /><span>商品結果</span></div></div>}
+        {state === "loading" && <LoadingState label="正在理解需求並排序商品…" />}
         {state === "error" && error && <ErrorState message={error.message} code={error.code} onRetry={() => submit()} />}
         {state === "success" && items.length === 0 && <div className="empty-state"><Boxes size={28} /><h3>目前沒有推薦結果</h3><p>工作流已成功回應，但沒有符合這組條件的商品。</p></div>}
-        {state === "success" && items.map((item, index) => <article className="ai-result-card" key={`${item.productId}-${index}`}><div className="result-rank">0{index + 1}</div><div className={`mini-product-visual ${["mint", "lilac", "sky"][index % 3]}`}><span>{item.name.slice(0, 2).toUpperCase()}</span></div><div className="result-copy"><span className="ai-picked"><Sparkles size={13} /> AI 推薦理由</span><h3>{item.name}</h3><p>{item.reason}</p><div><strong>NT$ {item.price.toLocaleString("zh-TW")}</strong><small>{item.stock === undefined ? "庫存由工作流決定" : `庫存 ${item.stock}`}</small></div></div></article>)}
+        {state === "success" && items.map((item, index) => <article className="ai-result-card" key={`${item.productId}-${index}`}><div className="result-rank">0{index + 1}</div><div className={`mini-product-visual ${["mint", "lilac", "sky"][index % 3]}`}><span>{item.name.slice(0, 2).toUpperCase()}</span></div><div className="result-copy"><span className="ai-picked"><Sparkles size={13} />{item.source === "n8n" ? " n8n 推薦理由" : " 智慧推薦理由"}</span><h3>{item.name}</h3><p>{item.reason}</p><div><strong>NT$ {item.price.toLocaleString("zh-TW")}</strong><small>{item.stock === undefined ? "庫存資料同步中" : `庫存 ${item.stock}`}</small></div></div></article>)}
       </section>
     </div>
   </div>;

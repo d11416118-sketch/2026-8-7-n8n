@@ -15,6 +15,13 @@
       "when": 1786078004009,
       "tag": "0001_pale_boom_boom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1786081249043,
+      "tag": "0002_lame_stepford_cuckoos",
+      "breakpoints": true
     }
   ]
 }
